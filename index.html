@@ -159,6 +159,8 @@
     <p class="status" id="status"></p>
     <p class="status" id="matchStatus"></p>
     <a class="btn primary" id="direct" href="#" target="_blank" rel="noopener" aria-disabled="true">直达携程酒店页</a>
+    <a class="btn" id="yx" href="#" target="_blank" rel="noopener" aria-disabled="true">游虾酒店页（比价）</a>
+    <p class="status" id="yxStatus"></p>
     <p class="note">价格以携程登录后的页面为准，请先在 Safari 登录一次携程。</p>
   </section>
 
@@ -183,7 +185,7 @@
   <details class="card" id="libDetails">
     <summary><span>常用酒店库 <span id="libCount"></span></span></summary>
     <div class="inner">
-      <p class="hint">携程酒店页需要酒店编号。可以粘贴携程 App 的分享内容，也可以粘贴在 Safari 里打开的携程酒店页网址（地址栏里的整串网址，里面要有 hotelid=）。确认后才会加入酒店库，以后输入酒店名就能直达带日期的酒店页。</p>
+      <p class="hint">携程酒店页需要酒店编号。可以粘贴携程 App 的分享内容、携程酒店页网址（要有 hotelid=），或游虾酒店页网址（要有 id=），也可以粘贴“酒店库备份”来导入。同一家酒店两边各粘贴一次，会合并成一条。确认后才会加入酒店库，以后输入酒店名就能直达带日期的酒店页。</p>
       <textarea id="share" placeholder="粘贴携程分享内容或酒店页网址"></textarea>
       <button class="btn" id="saveShare" type="button">识别分享内容</button>
       <div class="pending" id="pending" hidden>
@@ -198,6 +200,7 @@
           <button class="btn" id="pno" type="button">不加入</button>
         </div>
       </div>
+      <button class="btn" id="exportLib" type="button">复制酒店库备份（可粘贴到别处导入）</button>
       <p class="status" id="libStatus"></p>
       <div id="lib"></div>
     </div>
@@ -346,6 +349,11 @@ function findHotel(name) {
   }
   return best;
 }
+function yxUrl(h, ci, co, nights) {
+  return "https://agent-web.youxiatrip.com/hotel/detail?keywords=" + encodeURIComponent(stripParen(h.name)) +
+    "&startDate=" + ci + "&endDate=" + co + "&night=" + nights +
+    "&adultNum=2&scope=hotel&scopeId=" + h.yx + "&id=" + h.yx;
+}
 function detailUrl(id, ci, nights) {
   return "https://m.ctrip.com/webapp/hotels/detail?hotelid=" + id +
     "&atime=" + ci.replace(/-/g, "") + "&days=" + nights;
@@ -355,7 +363,7 @@ function renderLib() {
   box.textContent = "";
   lib.forEach(function (h, idx) {
     var row = document.createElement("div"); row.className = "librow";
-    var b = document.createElement("button"); b.type = "button"; b.className = "libname"; b.textContent = h.name + "  ·  编号 " + h.id;
+    var b = document.createElement("button"); b.type = "button"; b.className = "libname"; b.textContent = h.name + "  ·  携程 " + (h.id || "无") + "  ·  游虾 " + (h.yx || "无");
     b.addEventListener("click", function () { nameEl.value = stripParen(h.name); refresh(); });
     var d = document.createElement("button"); d.type = "button"; d.className = "libdel"; d.textContent = "删除";
     d.addEventListener("click", function () { var l = loadLib(); l.splice(idx, 1); saveLib(l); renderLib(); refresh(); renderHist(); });
@@ -431,15 +439,32 @@ function refresh() {
     goEl.href = ctripUrl(name, ciEl.value, coEl.value);
   }
   var h = name ? findHotel(name) : null;
+  var hc = h && h.id ? h : null;
   var ms = $("matchStatus");
-  if (h && okDates) {
+  var yb = $("yx"), ys = $("yxStatus");
+  if (h && h.yx && okDates) {
+    yb.dataset.mode = "go"; yb.textContent = "游虾酒店页（比价）";
+    yb.removeAttribute("aria-disabled"); yb.href = yxUrl(h, ciEl.value, coEl.value, n);
+    ys.className = "status"; ys.textContent = "";
+  } else if (name) {
+    yb.dataset.mode = "search"; yb.textContent = "去游虾搜索（自动复制酒店名）";
+    yb.removeAttribute("aria-disabled");
+    yb.href = okDates ? "https://agent-web.youxiatrip.com/hotel/detail?keywords=" + encodeURIComponent(stripParen(name)) + "&startDate=" + ciEl.value + "&endDate=" + coEl.value + "&adultNum=2&scope=hotel" : "https://agent-web.youxiatrip.com/HomePage";
+    ys.className = "status";
+    ys.textContent = "游虾还没有这家酒店的编号。点按钮会带着酒店名和日期打开游虾，页面提示“缺少 id”属正常：请点顶部的酒店名，在下拉里选中这家酒店，再复制网址，粘贴到下方“常用酒店库”，下次就能直达。";
+  } else {
+    yb.dataset.mode = "go"; yb.textContent = "游虾酒店页（比价）";
+    yb.setAttribute("aria-disabled", "true"); yb.href = "#";
+    ys.className = "status"; ys.textContent = "";
+  }
+  if (hc && okDates) {
     directEl.dataset.mode = "go";
     directEl.textContent = "直达携程酒店页";
     directEl.removeAttribute("aria-disabled");
     directEl.href = detailUrl(h.id, ciEl.value, n);
     ms.className = "status ok";
     ms.textContent = "已匹配：" + stripParen(h.name) + "（编号 " + h.id + "）";
-  } else if (name && !h) {
+  } else if (name && !hc) {
     directEl.dataset.mode = "search";
     directEl.textContent = "搜索这家酒店（找携程页面）";
     if (okDates) { directEl.removeAttribute("aria-disabled"); directEl.href = "https://www.baidu.com/s?wd=" + encodeURIComponent("携程 " + name + " 酒店"); }
@@ -451,7 +476,7 @@ function refresh() {
     directEl.textContent = "直达携程酒店页";
     directEl.setAttribute("aria-disabled", "true");
     directEl.href = "#";
-    if (h) { ms.className = "status warn"; ms.textContent = "已匹配：" + stripParen(h.name) + "。请检查入住和离店日期。" }
+    if (hc) { ms.className = "status warn"; ms.textContent = "已匹配：" + stripParen(h.name) + "。请检查入住和离店日期。" }
     else { ms.className = "status"; ms.textContent = ""; }
   }
   lastCi = ciEl.value;
@@ -621,35 +646,85 @@ directEl.addEventListener("click", function (e) {
   saveRecent({ name: st.name, ci: st.ci, co: st.co });
 });
 
+$("yx").addEventListener("click", function (e) {
+  if (this.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
+  if (this.dataset.mode === "search") {
+    var nm = stripParen(nameEl.value.trim());
+    try { navigator.clipboard.writeText(nm).catch(function () {}); } catch (x) {}
+  }
+});
+
 /* ---------- hotel database: recognise, then ask before adding ---------- */
-var pendingId = null, pendingCity = "";
+var pendingId = null, pendingCity = "", pendingKind = "ctrip";
 function closePending() { $("pending").hidden = true; $("share").value = ""; pendingId = null; }
 
 $("saveShare").addEventListener("click", function () {
   var t = $("share").value, ls = $("libStatus");
   $("pending").hidden = true; pendingId = null;
-  var m = t.match(/hotelid=(\d+)/i);
-  if (!m) { ls.className = "status warn"; ls.textContent = "没有找到酒店编号，请粘贴完整的携程分享内容。"; return; }
-  var nm = t.match(/<([^<>]+)><([^<>]+)>/);
-  var name = nm ? nm[2].trim() : nameEl.value.trim();
-  pendingId = m[1];
-  pendingCity = nm ? nm[1].trim() : "";
+  if (/^\s*\[/.test(t)) {
+    try {
+      var inc = JSON.parse(t), lib0 = loadLib(), added = 0;
+      inc.forEach(function (x) {
+        if (!x || !x.name || (!x.id && !x.yx)) return;
+        var hit = null;
+        lib0.forEach(function (h) { if (!hit && ((x.id && h.id === x.id) || (x.yx && h.yx === x.yx) || norm(stripParen(h.name)) === norm(stripParen(x.name)))) hit = h; });
+        if (hit) { ["id", "yx", "yxName", "city"].forEach(function (k) { if (x[k] && !hit[k]) hit[k] = x[k]; }); }
+        else { lib0.push(x); added++; }
+      });
+      saveLib(lib0); $("share").value = "";
+      ls.className = "status ok"; ls.textContent = "已导入，新增 " + added + " 家酒店。";
+      renderLib(); refresh(); renderHist();
+    } catch (e) { ls.className = "status warn"; ls.textContent = "备份内容无法识别。"; }
+    return;
+  }
+  var isYx = /youxiatrip\.com/i.test(t);
+  var m = isYx ? t.match(/[?&]id=(\d+)/i) : t.match(/hotelid=(\d+)/i);
+  if (!m) { ls.className = "status warn"; ls.textContent = "没有找到酒店编号，请粘贴完整的携程分享内容或酒店页网址（游虾网址里要有 id=）。"; return; }
+  var name, city = "";
+  if (isYx) {
+    var kw = t.match(/[?&]keywords=([^&\s]+)/i);
+    var kws = "";
+    if (kw) { try { kws = decodeURIComponent(kw[1].replace(/\+/g, " ")); } catch (e) { kws = kw[1]; } }
+    name = kws || nameEl.value.trim();
+  } else {
+    var nm = t.match(/<([^<>]+)><([^<>]+)>/);
+    name = nm ? nm[2].trim() : nameEl.value.trim();
+    city = nm ? nm[1].trim() : "";
+  }
+  pendingId = m[1]; pendingKind = isYx ? "yx" : "ctrip";
+  pendingCity = city;
   $("pname").value = name;
-  var exists = loadLib().some(function (h) { return h.id === m[1]; });
-  $("pmeta").textContent = "酒店编号 " + m[1] + (exists ? "，已在酒店库中，加入会更新名称。" : "。");
+  var exists = loadLib().some(function (h) { return (isYx ? h.yx : h.id) === m[1]; });
+  $("pmeta").textContent = (isYx ? "游虾酒店编号 " : "携程酒店编号 ") + m[1] + (exists ? "，已在酒店库中，加入会更新。" : "。");
   $("pending").hidden = false;
   ls.className = "status"; ls.textContent = "";
 });
 $("pyes").addEventListener("click", function () {
   var name = $("pname").value.trim(), ls = $("libStatus");
   if (!name) { ls.className = "status warn"; ls.textContent = "请先填写酒店名称。"; return; }
-  var id = pendingId, city = pendingCity;
-  var lib = loadLib().filter(function (h) { return h.id !== id; });
-  lib.unshift({ name: name, id: id, city: city });
+  var id = pendingId, city = pendingCity, kind = pendingKind;
+  var lib = loadLib(), sn = norm(stripParen(name));
+  var cur = null;
+  lib.forEach(function (h) { if (!cur && (kind === "yx" ? h.yx === id : h.id === id)) cur = h; });
+  if (!cur) lib.forEach(function (h) { if (!cur && norm(stripParen(h.name)) === sn) cur = h; });
+  if (cur) {
+    if (kind !== "yx") cur.name = name;
+    if (kind === "yx") cur.yx = id; else { cur.id = id; if (city) cur.city = city; }
+  } else {
+    var nh = { name: name, id: kind === "yx" ? "" : id, city: city };
+    if (kind === "yx") nh.yx = id;
+    lib.unshift(nh);
+  }
   saveLib(lib);
   closePending();
   ls.className = "status ok"; ls.textContent = "已加入酒店库：" + name;
   renderLib(); refresh(); renderHist();
+});
+$("exportLib").addEventListener("click", function () {
+  var ls = $("libStatus"), txt = JSON.stringify(loadLib());
+  var ta = $("share");
+  function manual() { ta.value = txt; ta.focus(); ta.select(); ls.className = "status warn"; ls.textContent = "请手动全选并复制上面的内容。"; }
+  try { navigator.clipboard.writeText(txt).then(function () { ls.className = "status ok"; ls.textContent = "已复制备份。在另一处粘贴到上面的框，点“识别分享内容”即可导入。"; }, manual); } catch (e) { manual(); }
 });
 $("pno").addEventListener("click", function () {
   var ls = $("libStatus");
