@@ -483,11 +483,11 @@ function refresh() {
     yb.removeAttribute("aria-disabled"); yb.href = yxUrl(h, ciEl.value, coEl.value, n);
     ys.className = "status"; ys.textContent = "";
   } else if (name) {
-    yb.dataset.mode = "search"; yb.textContent = "打开游虾（已复制酒店名）";
+    yb.dataset.mode = "search"; yb.textContent = "去游虾搜索（带入酒店和日期）";
     yb.removeAttribute("aria-disabled");
-    yb.href = "https://agent-web.youxiatrip.com/HomePage";
+    yb.href = okDates ? "https://agent-web.youxiatrip.com/hotel/detail?keywords=" + encodeURIComponent(stripParen(name)) + "&startDate=" + ciEl.value + "&endDate=" + coEl.value + "&night=" + n + "&adultNum=2&scope=hotel" : "https://agent-web.youxiatrip.com/HomePage";
     ys.className = "status";
-    ys.textContent = "游虾还没有这家酒店的编号。点按钮打开游虾，粘贴酒店名，选好日期后点搜索框下拉里的酒店（游虾的酒店名可能不同），打开酒店页后复制网址，粘贴到下方“常用酒店库”，下次就能直达。";
+    ys.textContent = "游虾还没有这家酒店的编号。点按钮会把酒店名和日期带到游虾，页面可能提示错误，属正常：请点顶部酒店名，选中这家酒店，再复制网址，粘贴到下方“常用酒店库”，下次就能直达。";
   } else {
     yb.dataset.mode = "go"; yb.textContent = "游虾酒店页（比价）";
     yb.setAttribute("aria-disabled", "true"); yb.href = "#";
