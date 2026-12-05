@@ -119,7 +119,9 @@
   <section class="panel" aria-live="polite">
     <div>
       <label for="name">酒店名称</label>
-      <input type="text" id="name" autocomplete="off">
+      <input type="text" id="name" list="hotelList" autocomplete="off" placeholder="输入，或从下面选择以前查过的酒店">
+      <datalist id="hotelList"></datalist>
+      <div class="examples" id="hotelChips"></div>
     </div>
     <div class="dates">
       <div><label for="ci">入住</label><input type="date" id="ci"></div>
@@ -281,16 +283,21 @@ function stripParen(s) { return s.replace(/[(（][^)）]*[)）]/g, "").trim(); }
 function findHotel(name) {
   var n = norm(name);
   if (n.length < 2) return null;
-  var lib = loadLib();
+  var lib = loadLib(), best = null, bestScore = 1e9;
   for (var i = 0; i < lib.length; i++) {
     var full = lib[i].name;
     var en = (full.match(/[(（]([^)）]*)[)）]/) || [])[1] || "";
     var keys = [norm(full), norm(stripParen(full)), norm(en)];
     for (var k = 0; k < keys.length; k++) {
-      if (keys[k].length >= 2 && (keys[k].indexOf(n) >= 0 || n.indexOf(keys[k]) >= 0)) return lib[i];
+      var key = keys[k];
+      if (key.length < 2) continue;
+      var score = -1;
+      if (key === n) score = 0;
+      else if (key.indexOf(n) >= 0 || n.indexOf(key) >= 0) score = 1 + Math.abs(key.length - n.length);
+      if (score >= 0 && score < bestScore) { best = lib[i]; bestScore = score; }
     }
   }
-  return null;
+  return best;
 }
 function detailUrl(id, ci, nights) {
   return "https://m.ctrip.com/webapp/hotels/detail?hotelid=" + id +
@@ -301,11 +308,34 @@ function renderLib() {
   box.textContent = "";
   lib.forEach(function (h, idx) {
     var row = document.createElement("div"); row.className = "librow";
-    var b = document.createElement("button"); b.type = "button"; b.className = "libname"; b.textContent = h.name;
+    var b = document.createElement("button"); b.type = "button"; b.className = "libname"; b.textContent = h.name + "  ·  编号 " + h.id;
     b.addEventListener("click", function () { nameEl.value = stripParen(h.name); refresh(); });
     var d = document.createElement("button"); d.type = "button"; d.className = "libdel"; d.textContent = "删除";
     d.addEventListener("click", function () { var l = loadLib(); l.splice(idx, 1); saveLib(l); renderLib(); refresh(); renderHist(); });
     row.appendChild(b); row.appendChild(d); box.appendChild(row);
+  });
+  renderNames();
+}
+
+/* hotel names offered while typing: database first, then history */
+function renderNames() {
+  var names = [], seen = {};
+  function add(n) {
+    var s = stripParen(String(n || "")).trim();
+    var k = norm(s);
+    if (!s || seen[k]) return;
+    seen[k] = true; names.push(s);
+  }
+  loadLib().forEach(function (h) { add(h.name); });
+  loadHist().forEach(function (x) { add(x.name); });
+  var dl = $("hotelList"); dl.textContent = "";
+  names.forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
+  var box = $("hotelChips"); box.textContent = "";
+  names.slice(0, 8).forEach(function (n) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = n;
+    b.addEventListener("click", function () { nameEl.value = n; refresh(); });
+    box.appendChild(b);
   });
 }
 
@@ -340,14 +370,25 @@ function refresh() {
   var h = name ? findHotel(name) : null;
   var ms = $("matchStatus");
   if (h && okDates) {
+    directEl.dataset.mode = "go";
+    directEl.textContent = "直达携程酒店页";
     directEl.removeAttribute("aria-disabled");
     directEl.href = detailUrl(h.id, ciEl.value, n);
     ms.className = "status ok";
-    ms.textContent = "酒店库匹配：" + h.name + "，可直达该酒店的日期页面。";
+    ms.textContent = "酒店库匹配：" + h.name + "（编号 " + h.id + "），可直达该酒店的日期页面。";
+  } else if (name && !h) {
+    directEl.dataset.mode = "add";
+    directEl.textContent = "先把这家加入酒店库";
+    directEl.removeAttribute("aria-disabled");
+    directEl.href = "#";
+    ms.className = "status warn";
+    ms.textContent = "「" + name + "」不在酒店库里，所以不能直达。请在携程 App 分享这家酒店，粘贴到下方“常用酒店库”并确认加入。";
   } else {
+    directEl.dataset.mode = "go";
+    directEl.textContent = "直达携程酒店页";
     directEl.setAttribute("aria-disabled", "true");
     directEl.href = "#";
-    if (name && !h) { ms.className = "status warn"; ms.textContent = "酒店库里还没有这家，可在下方粘贴分享内容，确认后加入。"; }
+    if (h) { ms.className = "status warn"; ms.textContent = "酒店库已匹配：" + h.name + "。请检查入住和离店日期。"; }
     else { ms.className = "status"; ms.textContent = ""; }
   }
   return { name: name, ci: ciEl.value, co: coEl.value, ok: !!name && okDates };
@@ -431,6 +472,7 @@ function renderHist() {
     row.appendChild(d);
     box.appendChild(row);
   });
+  renderNames();
 }
 
 var clearArmed = false, clearTimer = null;
@@ -448,7 +490,9 @@ $("histMore").addEventListener("click", function () { histExpanded = !histExpand
 
 /* ---------- main actions ---------- */
 q.addEventListener("input", fromText);
-[nameEl, ciEl, coEl].forEach(function (el) { el.addEventListener("input", refresh); });
+[nameEl, ciEl, coEl].forEach(function (el) {
+  ["input", "change", "blur"].forEach(function (ev) { el.addEventListener(ev, refresh); });
+});
 goEl.addEventListener("click", function (e) {
   var st = refresh();
   if (!st.ok) { e.preventDefault(); return; }
@@ -468,6 +512,13 @@ copyEl.addEventListener("click", function () {
 });
 directEl.addEventListener("click", function (e) {
   var st = refresh();
+  if (directEl.dataset.mode === "add") {
+    e.preventDefault();
+    var s = $("share");
+    s.scrollIntoView({ behavior: "smooth", block: "center" });
+    s.focus();
+    return;
+  }
   if (directEl.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
   saveRecent({ name: st.name, ci: st.ci, co: st.co });
 });
