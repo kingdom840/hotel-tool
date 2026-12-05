@@ -80,7 +80,10 @@
   .dates > div { min-width: 0; }
   .dbox { position: relative; background: var(--field); border-radius: 10px; min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; overflow: hidden; }
   .dbox:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .dtext { flex: 1; min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .dtext { flex: 1; min-width: 0; font-size: 14px; line-height: 1.2; white-space: nowrap; overflow: hidden; pointer-events: none; display: flex; flex-direction: column; justify-content: center; }
+  .dtext.ph { font-size: 14px; }
+  .dmain { font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  .dwd { font-size: 11px; color: var(--muted); }
   .dtext.ph { color: var(--muted); }
   .dbox::after { content: ""; flex: none; width: 15px; height: 15px; opacity: .7; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23667085' stroke-width='1.5'%3E%3Crect x='2' y='3' width='12' height='11' rx='2'/%3E%3Cpath d='M2 6.5h12M5 1.5v3M11 1.5v3'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
   .dbox input[type="date"] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; background: transparent; font-size: 16px; -webkit-appearance: none; appearance: none; }
@@ -439,18 +442,21 @@ function renderRecentChips() {
 }
 
 var WD = ["日", "一", "二", "三", "四", "五", "六"];
-function dateLabel(v) {
-  if (!v) return "";
+function dateParts(v) {
+  if (!v) return null;
   var d = new Date(v + "T12:00:00");
-  if (isNaN(d.getTime())) return "";
-  var cur = d.getFullYear() === new Date().getFullYear();
-  return (cur ? "" : d.getFullYear() + "/") + (d.getMonth() + 1) + "/" + d.getDate() + " 周" + WD[d.getDay()];
+  if (isNaN(d.getTime())) return null;
+  return { main: d.getFullYear() + "/" + pad(d.getMonth() + 1) + "/" + pad(d.getDate()), wd: "周" + WD[d.getDay()] };
 }
 function updDates() {
   [["ciT", ciEl, "入住日期"], ["coT", coEl, "离店日期"]].forEach(function (a) {
-    var s = dateLabel(a[1].value), el = $(a[0]);
-    el.textContent = s || a[2];
-    el.className = "dtext" + (s ? "" : " ph");
+    var s = dateParts(a[1].value), el = $(a[0]);
+    el.textContent = "";
+    if (!s) { el.textContent = a[2]; el.className = "dtext ph"; return; }
+    el.className = "dtext";
+    var m = document.createElement("span"); m.className = "dmain"; m.textContent = s.main;
+    var w = document.createElement("span"); w.className = "dwd"; w.textContent = s.wd;
+    el.appendChild(m); el.appendChild(w);
   });
 }
 function refresh() {
