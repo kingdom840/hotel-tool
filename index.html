@@ -687,6 +687,10 @@ $("yx").addEventListener("click", function (e) {
     var nm = stripParen(nameEl.value.trim());
     try { navigator.clipboard.writeText(nm).catch(function () {}); } catch (x) {}
   }
+  /* force a new Safari tab; if the browser blocks it, the normal link (also target=_blank) still runs */
+  var w = null;
+  try { w = window.open(this.href, "_blank"); } catch (x) {}
+  if (w) e.preventDefault();
 });
 
 /* ---------- hotel database: recognise, then ask before adding ---------- */
