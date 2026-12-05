@@ -183,8 +183,8 @@
   <details class="card" id="libDetails">
     <summary><span>常用酒店库 <span id="libCount"></span></span></summary>
     <div class="inner">
-      <p class="hint">携程酒店页需要酒店编号。在携程 App 打开酒店，点分享并复制，粘贴到这里，确认后才会加入酒店库。以后输入酒店名就能直达带日期的酒店页。</p>
-      <textarea id="share" placeholder="粘贴携程分享内容"></textarea>
+      <p class="hint">携程酒店页需要酒店编号。可以粘贴携程 App 的分享内容，也可以粘贴在 Safari 里打开的携程酒店页网址（地址栏里的整串网址，里面要有 hotelid=）。确认后才会加入酒店库，以后输入酒店名就能直达带日期的酒店页。</p>
+      <textarea id="share" placeholder="粘贴携程分享内容或酒店页网址"></textarea>
       <button class="btn" id="saveShare" type="button">识别分享内容</button>
       <div class="pending" id="pending" hidden>
         <div class="label" style="margin:0">是否加入酒店库？</div>
@@ -440,12 +440,12 @@ function refresh() {
     ms.className = "status ok";
     ms.textContent = "已匹配：" + stripParen(h.name) + "（编号 " + h.id + "）";
   } else if (name && !h) {
-    directEl.dataset.mode = "add";
-    directEl.textContent = "先把这家加入酒店库";
-    directEl.removeAttribute("aria-disabled");
-    directEl.href = "#";
+    directEl.dataset.mode = "search";
+    directEl.textContent = "搜索这家酒店（找携程页面）";
+    if (okDates) { directEl.removeAttribute("aria-disabled"); directEl.href = "https://www.baidu.com/s?wd=" + encodeURIComponent("携程 " + name + " 酒店"); }
+    else { directEl.setAttribute("aria-disabled", "true"); directEl.href = "#"; }
     ms.className = "status warn";
-    ms.textContent = "「" + name + "」不在酒店库里。展开下方“常用酒店库”，粘贴携程分享内容后加入。";
+    ms.textContent = "「" + name + "」还不在酒店库里，先搜索。点结果里的携程页面，打开酒店后复制地址栏里的网址，粘贴到下方“常用酒店库”即可加入。";
   } else {
     directEl.dataset.mode = "go";
     directEl.textContent = "直达携程酒店页";
@@ -617,14 +617,6 @@ copyEl.addEventListener("click", function () {
 });
 directEl.addEventListener("click", function (e) {
   var st = refresh();
-  if (directEl.dataset.mode === "add") {
-    e.preventDefault();
-    $("libDetails").open = true;
-    var s = $("share");
-    s.scrollIntoView({ behavior: "smooth", block: "center" });
-    s.focus();
-    return;
-  }
   if (directEl.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
   saveRecent({ name: st.name, ci: st.ci, co: st.co });
 });
