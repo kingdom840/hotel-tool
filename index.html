@@ -49,12 +49,12 @@
   h1 { font-size: 22px; line-height: 1.25; margin: 0; font-weight: 600; text-wrap: balance; }
   .sub { color: var(--muted); margin: 6px 0 0; }
   label, .label { display: block; font-size: 12px; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
-  textarea, input[type="text"], input[type="date"] {
+  textarea, input[type="text"], input[type="date"], select {
     width: 100%; font: inherit; color: var(--fg); background: var(--surface);
     border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
   }
   textarea { min-height: 88px; resize: vertical; }
-  textarea:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible {
+  textarea:focus-visible, input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible {
     outline: 2px solid var(--accent); outline-offset: 2px;
   }
   .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -97,7 +97,7 @@
   .histhead .label { margin: 0; }
   @media (max-width: 460px) {
     .dates { grid-template-columns: 1fr 1fr; }
-    .nights { grid-column: 1 / -1; }
+    .dates > div:last-child { grid-column: 1 / -1; }
   }
 </style>
 
@@ -110,12 +110,6 @@
     <p class="sub">输入一句话，自动识别酒店名和入住、离店日期，一键跳到携程搜索。</p>
   </header>
 
-  <section>
-    <label for="q">输入内容</label>
-    <textarea id="q" placeholder="例如：12月20日入住上海外滩茂悦大酒店，住2晚"></textarea>
-    <div class="examples" id="examples"></div>
-  </section>
-
   <section class="panel" aria-live="polite">
     <div>
       <label for="name">酒店名称</label>
@@ -126,7 +120,7 @@
     <div class="dates">
       <div><label for="ci">入住</label><input type="date" id="ci"></div>
       <div><label for="co">离店</label><input type="date" id="co"></div>
-      <div class="nights" id="nights">- 晚</div>
+      <div><label for="nightsSel">晚数</label><select id="nightsSel"></select></div>
     </div>
     <p class="status" id="status"></p>
     <p class="status" id="matchStatus"></p>
@@ -136,6 +130,12 @@
       <button class="btn" id="copy" type="button">复制名称和日期</button>
     </div>
     <p class="hint">价格以携程登录后的页面为准。在 Safari 里登录一次携程，才能看到会员价。</p>
+  </section>
+
+  <section>
+    <label for="q">输入内容</label>
+    <textarea id="q" placeholder="例如：12月20日入住上海外滩茂悦大酒店，住2晚"></textarea>
+    <div class="examples" id="examples"></div>
   </section>
 
   <section class="panel">
@@ -262,8 +262,9 @@ function ctripUrl(name, ci, co) {
 
 var $ = function (id) { return document.getElementById(id); };
 var q = $("q"), nameEl = $("name"), ciEl = $("ci"), coEl = $("co");
-var nightsEl = $("nights"), statusEl = $("status"), goEl = $("go"), copyEl = $("copy");
+var nightsEl = $("nightsSel"), statusEl = $("status"), goEl = $("go"), copyEl = $("copy");
 var directEl = $("direct");
+var lastNights = 1, lastCi = "";
 var LKEY = "hotel-helper-lib";
 var RKEY = "hotel-helper-recent";   /* old key, only read once to migrate */
 var HKEY = "hotel-helper-history";
@@ -339,18 +340,31 @@ function renderNames() {
   });
 }
 
-var EXAMPLES = [
-  "12月20日入住上海外滩茂悦大酒店，住2晚",
-  "2026年12月24日到12月26日 成都群光君悦酒店",
-  "明年1月3号 杭州西溪银泰城亚朵酒店 三晚"
-];
-
-function renderExamples() {
+/* Under "输入内容": the latest past queries, instead of fixed examples */
+function renderRecentChips() {
   var box = $("examples");
-  EXAMPLES.forEach(function (t) {
+  box.textContent = "";
+  var list = loadHist().filter(function (x) { return x.name && x.ci && x.co; }).slice(0, 5);
+  if (!list.length) {
+    q.placeholder = "例如：12月20日入住上海外滩茂悦大酒店，住2晚";
+    var p = document.createElement("p");
+    p.className = "hint"; p.textContent = "查询过的酒店会显示在这里，点一下即可重新填入。";
+    box.appendChild(p);
+    return;
+  }
+  var first = list[0], fn = nightsBetween(first.ci, first.co);
+  q.placeholder = "例如：" + first.name + " " + (+first.ci.slice(5, 7)) + "月" + (+first.ci.slice(8, 10)) + "日入住" +
+    (fn > 0 ? "，住" + fn + "晚" : "");
+  list.forEach(function (it) {
     var b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.textContent = t;
-    b.addEventListener("click", function () { q.value = t; fromText(); });
+    b.type = "button"; b.className = "chip";
+    b.textContent = it.name + "  " + it.ci.slice(5) + " → " + it.co.slice(5);
+    b.addEventListener("click", function () {
+      q.value = it.name + " " + it.ci + " 入住 " + it.co + " 离店";
+      nameEl.value = it.name; ciEl.value = it.ci; coEl.value = it.co;
+      statusEl.className = "status ok"; statusEl.textContent = "已填入历史记录，请核对日期。";
+      refresh();
+    });
     box.appendChild(b);
   });
 }
@@ -359,7 +373,9 @@ function refresh() {
   var n = nightsBetween(ciEl.value, coEl.value);
   var name = nameEl.value.trim();
   var okDates = n !== null && n > 0;
-  nightsEl.textContent = n === null ? "- 晚" : (n > 0 ? n + " 晚" : "日期有误");
+  showNights(n);
+  if (n !== null && n <= 0) { statusEl.className = "status warn"; statusEl.textContent = "离店日期要晚于入住日期。"; }
+  else if (statusEl.textContent === "离店日期要晚于入住日期。") { statusEl.className = "status"; statusEl.textContent = ""; }
   if (!name || !okDates) {
     goEl.setAttribute("aria-disabled", "true");
     goEl.href = "#";
@@ -391,6 +407,8 @@ function refresh() {
     if (h) { ms.className = "status warn"; ms.textContent = "酒店库已匹配：" + h.name + "。请检查入住和离店日期。"; }
     else { ms.className = "status"; ms.textContent = ""; }
   }
+  lastCi = ciEl.value;
+  if (okDates) lastNights = n;
   return { name: name, ci: ciEl.value, co: coEl.value, ok: !!name && okDates };
 }
 
@@ -473,6 +491,7 @@ function renderHist() {
     box.appendChild(row);
   });
   renderNames();
+  renderRecentChips();
 }
 
 var clearArmed = false, clearTimer = null;
@@ -490,9 +509,48 @@ $("histMore").addEventListener("click", function () { histExpanded = !histExpand
 
 /* ---------- main actions ---------- */
 q.addEventListener("input", fromText);
-[nameEl, ciEl, coEl].forEach(function (el) {
-  ["input", "change", "blur"].forEach(function (ev) { el.addEventListener(ev, refresh); });
+/* Dates: choosing a check-in sets check-out to check-in + current nights (1 by default).
+   Check-out and nights can still be changed by hand, and each keeps the other in step. */
+function onCi() {
+  if (ciEl.value && ciEl.value !== lastCi) {
+    var nn = lastNights > 0 ? lastNights : 1;
+    coEl.value = fmt(addDays(new Date(ciEl.value + "T12:00:00"), nn));
+  }
+  refresh();
+}
+function onNights() {
+  var v = parseInt(nightsEl.value, 10);
+  if (v > 0) {
+    lastNights = v;
+    if (ciEl.value) coEl.value = fmt(addDays(new Date(ciEl.value + "T12:00:00"), v));
+  }
+  refresh();
+}
+function showNights(n) {
+  var v = n > 0 ? n : (!ciEl.value ? lastNights : 0);
+  if (v > 0 && !nightsEl.querySelector('option[value="' + v + '"]')) {
+    var o = document.createElement("option");
+    o.value = String(v); o.textContent = v + " 晚";
+    var opts = nightsEl.options, placed = false;
+    for (var i = 1; i < opts.length; i++) {
+      if (+opts[i].value > v) { nightsEl.insertBefore(o, opts[i]); placed = true; break; }
+    }
+    if (!placed) nightsEl.appendChild(o);
+  }
+  nightsEl.value = v > 0 ? String(v) : "";
+}
+function initNights() {
+  var o = document.createElement("option"); o.value = ""; o.textContent = "-"; nightsEl.appendChild(o);
+  for (var i = 1; i <= 30; i++) {
+    var x = document.createElement("option"); x.value = String(i); x.textContent = i + " 晚"; nightsEl.appendChild(x);
+  }
+}
+["input", "change", "blur"].forEach(function (ev) {
+  nameEl.addEventListener(ev, refresh);
+  ciEl.addEventListener(ev, onCi);
+  coEl.addEventListener(ev, refresh);
 });
+nightsEl.addEventListener("change", onNights);
 goEl.addEventListener("click", function (e) {
   var st = refresh();
   if (!st.ok) { e.preventDefault(); return; }
@@ -558,9 +616,10 @@ $("pno").addEventListener("click", function () {
   ls.className = "status"; ls.textContent = "没有加入酒店库。";
 });
 
-renderExamples();
+initNights();
 renderHist();
 renderLib();
+refresh();
 </script>
 
 </body>
