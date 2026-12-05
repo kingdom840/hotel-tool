@@ -125,17 +125,29 @@
     <p class="status" id="status"></p>
     <p class="status" id="matchStatus"></p>
     <div class="actions">
-      <a class="btn primary" id="direct" href="#" aria-disabled="true">直达携程酒店页</a>
+      <a class="btn primary" id="direct" href="#" target="_blank" rel="noopener" aria-disabled="true">直达携程酒店页</a>
       <a class="btn" id="go" href="#" target="_blank" rel="noopener" aria-disabled="true">网页版搜索</a>
       <button class="btn" id="copy" type="button">复制名称和日期</button>
     </div>
     <p class="hint">价格以携程登录后的页面为准。在 Safari 里登录一次携程，才能看到会员价。</p>
   </section>
 
-  <section>
-    <label for="q">输入内容</label>
-    <textarea id="q" placeholder="例如：12月20日入住上海外滩茂悦大酒店，住2晚"></textarea>
-    <div class="examples" id="examples"></div>
+  <section class="panel">
+    <div>
+      <label for="q">输入内容</label>
+      <textarea id="q" placeholder="例如：12月20日入住上海外滩茂悦大酒店，住2晚"></textarea>
+      <div class="examples" id="examples"></div>
+    </div>
+    <div>
+      <label for="shareOut">生成的分享文字</label>
+      <textarea id="shareOut" readonly placeholder="选好酒店库里的酒店和日期后，这里会生成可复制的分享文字"></textarea>
+      <div class="actions" style="margin-top: 10px">
+        <button class="btn" id="copyShare" type="button">复制分享文字</button>
+        <button class="btn primary" id="copyOpen" type="button">复制并用 App 打开</button>
+      </div>
+      <p class="status" id="openStatus"></p>
+      <p class="hint">文字按携程分享的格式生成。点“复制并用 App 打开”后，携程 App 可能会识别剪贴板并弹出提示，这一点还没有在你的手机上验证过。如果 iPhone 问是否允许粘贴，请点允许。</p>
+    </div>
   </section>
 
   <section class="panel">
@@ -284,7 +296,7 @@ function norm(s) { return String(s || "").toLowerCase().replace(/[\s()（）]/g,
 function loadLib() {
   try {
     var raw = localStorage.getItem(LKEY);
-    if (raw === null) return [{ name: "新加坡费尔蒙酒店(Fairmont Singapore)", id: "998431" }];
+    if (raw === null) return [{ name: "新加坡费尔蒙酒店(Fairmont Singapore)", id: "998431", city: "新加坡" }];
     return JSON.parse(raw) || [];
   } catch (e) { return []; }
 }
@@ -416,6 +428,7 @@ function refresh() {
     if (h) { ms.className = "status warn"; ms.textContent = "酒店库已匹配：" + h.name + "。请检查入住和离店日期。"; }
     else { ms.className = "status"; ms.textContent = ""; }
   }
+  $("shareOut").value = (h && okDates) ? buildShareText(h, ciEl.value, n) : "";
   lastCi = ciEl.value;
   if (okDates) lastNights = n;
   return { name: name, ci: ciEl.value, co: coEl.value, ok: !!name && okDates };
@@ -490,7 +503,7 @@ function renderHist() {
     var h = findHotel(it.name);
     if (h && n > 0) {
       var a = document.createElement("a"); a.className = "histgo"; a.textContent = "直达";
-      a.href = detailUrl(h.id, it.ci, n);
+      a.href = detailUrl(h.id, it.ci, n); a.target = "_blank"; a.rel = "noopener";
       row.appendChild(a);
     }
 
@@ -591,7 +604,7 @@ directEl.addEventListener("click", function (e) {
 });
 
 /* ---------- hotel database: recognise, then ask before adding ---------- */
-var pendingId = null;
+var pendingId = null, pendingCity = "";
 function closePending() { $("pending").hidden = true; $("share").value = ""; pendingId = null; }
 
 $("saveShare").addEventListener("click", function () {
@@ -599,9 +612,10 @@ $("saveShare").addEventListener("click", function () {
   $("pending").hidden = true; pendingId = null;
   var m = t.match(/hotelid=(\d+)/i);
   if (!m) { ls.className = "status warn"; ls.textContent = "没有找到酒店编号，请粘贴完整的携程分享内容。"; return; }
-  var nm = t.match(/<[^<>]+><([^<>]+)>/);
-  var name = nm ? nm[1].trim() : nameEl.value.trim();
+  var nm = t.match(/<([^<>]+)><([^<>]+)>/);
+  var name = nm ? nm[2].trim() : nameEl.value.trim();
   pendingId = m[1];
+  pendingCity = nm ? nm[1].trim() : "";
   $("pname").value = name;
   var exists = loadLib().some(function (h) { return h.id === m[1]; });
   $("pmeta").textContent = "酒店编号 " + m[1] + (exists ? "，已在酒店库中，加入会更新名称。" : "。");
@@ -611,9 +625,9 @@ $("saveShare").addEventListener("click", function () {
 $("pyes").addEventListener("click", function () {
   var name = $("pname").value.trim(), ls = $("libStatus");
   if (!name) { ls.className = "status warn"; ls.textContent = "请先填写酒店名称。"; return; }
-  var id = pendingId;
+  var id = pendingId, city = pendingCity;
   var lib = loadLib().filter(function (h) { return h.id !== id; });
-  lib.unshift({ name: name, id: id });
+  lib.unshift({ name: name, id: id, city: city });
   saveLib(lib);
   closePending();
   ls.className = "status ok"; ls.textContent = "已加入酒店库：" + name;
@@ -640,6 +654,43 @@ Array.prototype.forEach.call(document.querySelectorAll("#exp button[data-t]"), f
     ms.className = "status"; ms.textContent = "已尝试 " + key + "。如果几秒后仍停留在本页，说明这种方式没有打开携程 App。";
     window.location.href = EXP[key](h, st.ci, n);
   });
+});
+
+/* share text in the same layout as Ctrip's own share, so the app may recognise it on the clipboard */
+function buildShareText(h, ci, n) {
+  return "#携程旅行#分享酒店：" + (h.city ? "<" + h.city + ">" : "") + "<" + h.name + ">这家酒店,打开有惊喜,@携程旅行网," +
+    detailUrl(h.id, ci, n);
+}
+function copyNow(text) {
+  var ok = false;
+  try {
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.setAttribute("readonly", "");
+    ta.style.position = "fixed"; ta.style.top = "0"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+    ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+  } catch (e) {}
+  try { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(function () {}); } catch (e) {}
+  return ok;
+}
+$("copyShare").addEventListener("click", function () {
+  var st = refresh(), t = $("shareOut").value, os = $("openStatus");
+  if (!t) { os.className = "status warn"; os.textContent = "请先选一家酒店库里的酒店，并选好日期。"; return; }
+  var ok = copyNow(t);
+  os.className = ok ? "status ok" : "status warn";
+  os.textContent = ok ? "已复制分享文字。" : "没能自动复制，请长按上面的文字手动复制。";
+});
+$("copyOpen").addEventListener("click", function () {
+  var st = refresh(), t = $("shareOut").value, os = $("openStatus");
+  var h = st.name ? findHotel(st.name) : null, n = nightsBetween(st.ci, st.co);
+  if (!t || !h || !(n > 0)) { os.className = "status warn"; os.textContent = "请先选一家酒店库里的酒店，并选好日期。"; return; }
+  var ok = copyNow(t);
+  saveRecent({ name: st.name, ci: st.ci, co: st.co });
+  os.className = "status";
+  os.textContent = (ok ? "已复制。" : "没能自动复制，请手动复制上面的文字。") + "正在打开携程 App，如果 iPhone 问是否允许粘贴，请点允许。";
+  window.location.href = "ctrip://wireless/h5?url=" + encodeURIComponent(detailUrl(h.id, st.ci, n));
 });
 
 initNights();
