@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="查酒店价">
+<meta name="theme-color" content="#f4f6f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11151d" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAB1UlEQVR4Xu3dwQnCMABAUSvuUa9OVUdzqnp1FBew4Ccgrbx3Dy0h/ORQ0mle1hN8cjYtbLE4sDjolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56C59yO+8HreRh13vz5Hh3zvKe1a2FWwrdMqBctApB8pBpxwoB51yoBx0yoFy0CkHykGnHCgHnXKgHHTKgXLQKQfKQaccKAedcqAcdMqBctApB8pBpxwoB51yoBx0ysGmXd8JNmjwqi6UA2cOOuVAOeiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDno/vkD46P8dHi3bCvYVuiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56JSDTdO8rKaHj5QDZw465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOujeLmw6+IoOdfAAAAABJRU5ErkJggg==">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAAB1UlEQVR4Xu3dwQnCMABAUSvuUa9OVUdzqnp1FBew4Ccgrbx3Dy0h/ORQ0mle1hN8cjYtbLE4sDjolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56C59yO+8HreRh13vz5Hh3zvKe1a2FWwrdMqBctApB8pBpxwoB51yoBx0yoFy0CkHykGnHCgHnXKgHHTKgXLQKQfKQaccKAedcqAcdMqBctApB8pBpxwoB51yoBx0ysGmXd8JNmjwqi6UA2cOOuVAOeiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDno/vkD46P8dHi3bCvYVuiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56JSDTdO8rKaHj5QDZw465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOOuVAOeiUA+WgUw6Ug045UA465UA56JQD5aBTDpSDTjlQDjrlQDnolAPloFMOlINOOVAOujeLmw6+IoOdfAAAAABJRU5ErkJggg==">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>酒店查价助手</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: single narrow column. Input on top, parsed fields, hotel database, then history. */
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --fg: #172033;
+    --muted: #5c6678;
+    --line: #dde2ea;
+    --accent: #1f5fd6;
+    --accent-fg: #ffffff;
+    --ok: #17794a;
+    --warn: #a45a00;
+    --font-body: "Inter", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11151d; --surface: #1a202b; --fg: #e6eaf2; --muted: #98a2b5;
+      --line: #2b3342; --accent: #6b9bff; --accent-fg: #0d1522; --ok: #52c58a; --warn: #e3a24a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #11151d; --surface: #1a202b; --fg: #e6eaf2; --muted: #98a2b5;
+    --line: #2b3342; --accent: #6b9bff; --accent-fg: #0d1522; --ok: #52c58a; --warn: #e3a24a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 15px; line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 40px;
+  }
+  main { max-width: 620px; margin: 0 auto; display: grid; gap: 20px; }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0; font-weight: 600; text-wrap: balance; }
+  .sub { color: var(--muted); margin: 6px 0 0; }
+  label, .label { display: block; font-size: 12px; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  textarea, input[type="text"], input[type="date"] {
+    width: 100%; font: inherit; color: var(--fg); background: var(--surface);
+    border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px;
+  }
+  textarea { min-height: 88px; resize: vertical; }
+  textarea:focus-visible, input:focus-visible, button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+  }
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    font: inherit; font-size: 13px; color: var(--muted); background: transparent;
+    border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; cursor: pointer;
+    max-width: 100%; text-align: left;
+  }
+  .chip:hover { color: var(--fg); border-color: var(--muted); }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 14px; }
+  .dates { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+  .dates > div { min-width: 0; }
+  .nights {
+    font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px;
+    padding: 10px 12px; border: 1px dashed var(--line); border-radius: 6px; white-space: nowrap; min-width: 62px; text-align: center;
+  }
+  .status { font-size: 13px; margin: 0; min-height: 1.5em; }
+  .status.ok { color: var(--ok); }
+  .status.warn { color: var(--warn); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    font: inherit; font-weight: 600; text-decoration: none; text-align: center; cursor: pointer;
+    border-radius: 6px; padding: 10px 16px; border: 1px solid var(--line);
+    background: transparent; color: var(--fg); display: inline-block;
+  }
+  .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); flex: 1 1 200px; }
+  .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+  .hint { font-size: 13px; color: var(--muted); margin: 0; }
+  .recent { display: grid; gap: 6px; }
+  .librow, .histrow { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid var(--line); }
+  .libname, .histmain {
+    flex: 1; min-width: 0; font: inherit; font-size: 13px; text-align: left; color: var(--fg);
+    background: transparent; border: 0; padding: 8px 0; cursor: pointer; overflow-wrap: anywhere;
+  }
+  .histmeta { display: block; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .histgo { font-size: 12px; color: var(--accent); text-decoration: none; padding: 8px 4px; white-space: nowrap; }
+  .libdel { font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 0; padding: 8px 4px; cursor: pointer; white-space: nowrap; }
+  .pending { border: 1px dashed var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; }
+  .histhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .histhead .label { margin: 0; }
+  @media (max-width: 460px) {
+    .dates { grid-template-columns: 1fr 1fr; }
+    .nights { grid-column: 1 / -1; }
+  }
+</style>
+
+
+</head>
+<body>
+<main>
+  <header>
+    <h1>酒店查价助手</h1>
+    <p class="sub">输入一句话，自动识别酒店名和入住、离店日期，一键跳到携程搜索。</p>
+  </header>
+
+  <section>
+    <label for="q">输入内容</label>
+    <textarea id="q" placeholder="例如：12月20日入住上海外滩茂悦大酒店，住2晚"></textarea>
+    <div class="examples" id="examples"></div>
+  </section>
+
+  <section class="panel" aria-live="polite">
+    <div>
+      <label for="name">酒店名称</label>
+      <input type="text" id="name" autocomplete="off">
+    </div>
+    <div class="dates">
+      <div><label for="ci">入住</label><input type="date" id="ci"></div>
+      <div><label for="co">离店</label><input type="date" id="co"></div>
+      <div class="nights" id="nights">- 晚</div>
+    </div>
+    <p class="status" id="status"></p>
+    <p class="status" id="matchStatus"></p>
+    <div class="actions">
+      <a class="btn primary" id="direct" href="#" target="_blank" rel="noopener" aria-disabled="true">直达携程酒店页</a>
+      <a class="btn" id="go" href="#" target="_blank" rel="noopener" aria-disabled="true">网页版搜索</a>
+      <button class="btn" id="copy" type="button">复制名称和日期</button>
+    </div>
+    <p class="hint">价格以携程登录后的页面为准。在 Safari 里登录一次携程，才能看到会员价。</p>
+  </section>
+
+  <section class="panel">
+    <div class="label">常用酒店库</div>
+    <p class="hint">携程酒店页需要酒店编号。在携程 App 打开酒店，点分享并复制，粘贴到这里，确认后才会加入酒店库。以后输入酒店名就能直达带日期的酒店页。</p>
+    <textarea id="share" placeholder="粘贴携程分享内容"></textarea>
+    <div class="actions"><button class="btn" id="saveShare" type="button">识别分享内容</button></div>
+    <div class="pending" id="pending" hidden>
+      <div class="label">是否加入酒店库？</div>
+      <div>
+        <label for="pname">酒店名称</label>
+        <input type="text" id="pname" autocomplete="off">
+      </div>
+      <p class="hint" id="pmeta"></p>
+      <div class="actions">
+        <button class="btn primary" id="pyes" type="button">加入酒店库</button>
+        <button class="btn" id="pno" type="button">不加入</button>
+      </div>
+    </div>
+    <p class="status" id="libStatus"></p>
+    <div class="recent" id="lib"></div>
+  </section>
+
+  <section class="panel">
+    <div class="histhead">
+      <div class="label">历史记录 <span id="histCount"></span></div>
+      <button class="libdel" id="histClear" type="button" hidden>清空</button>
+    </div>
+    <div class="recent" id="hist"></div>
+    <button class="btn" id="histMore" type="button" hidden>查看全部</button>
+    <p class="hint" id="histEmpty">还没有记录。点“直达”或“网页版搜索”后会自动记下。</p>
+  </section>
+</main>
+
+<script>
+/*PURE*/
+var CN = {"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10};
+function cnNum(x) {
+  if (/^\d+$/.test(x)) return +x;
+  if (x === "十") return 10;
+  if (x.length === 2 && x[0] === "十") return 10 + CN[x[1]];
+  if (x.length === 2 && x[1] === "十") return CN[x[0]] * 10;
+  if (x.length === 3 && x[1] === "十") return CN[x[0]] * 10 + CN[x[2]];
+  return CN[x] || NaN;
+}
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function fmt(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function fmtTime(t) {
+  if (!t) return "";
+  var d = new Date(t);
+  return fmt(d) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+}
+function mk(y, m, d) { return new Date(y, m - 1, d, 12, 0, 0); }
+function addDays(d, n) { var r = new Date(d.getTime()); r.setDate(r.getDate() + n); return r; }
+function addYear(d) { return mk(d.getFullYear() + 1, d.getMonth() + 1, d.getDate()); }
+
+function parseText(text, today) {
+  var s = " " + text + " ";
+  var notes = [];
+  var found = [];
+  var dre = /(?:(\d{4})\s*[年\/.\-]\s*)?(\d{1,2})\s*[月\/.\-]\s*(\d{1,2})\s*[日号]?/g;
+  s = s.replace(dre, function (m, y, mo, d) {
+    var M = +mo, D = +d;
+    if (M < 1 || M > 12 || D < 1 || D > 31) return m;
+    found.push({ y: y ? +y : null, M: M, D: D });
+    return " ";
+  });
+
+  var dayOnly = null;
+  if (found.length === 1) {
+    s = s.replace(/(?:到|至|~|—|-)\s*(\d{1,2})\s*[日号]/, function (m, d) { dayOnly = +d; return " "; });
+  }
+
+  var nights = null;
+  s = s.replace(/(\d+|[一二两三四五六七八九十]+)\s*(?:晚|夜)/, function (m, n) { nights = cnNum(n); return " "; });
+  if (nights === null) {
+    s = s.replace(/住\s*(\d+|[一二两三四五六七八九十]+)\s*天/, function (m, n) { nights = cnNum(n); return " "; });
+  }
+
+  var ci = null, co = null;
+  if (found.length >= 1) {
+    var a = found[0];
+    var y = a.y || today.getFullYear();
+    ci = mk(y, a.M, a.D);
+    if (!a.y && ci < mk(today.getFullYear(), today.getMonth() + 1, today.getDate())) ci = addYear(ci);
+    if (found.length >= 2) {
+      var b = found[1];
+      co = mk(b.y || ci.getFullYear(), b.M, b.D);
+      if (!b.y && co <= ci) co = addYear(co);
+    } else if (dayOnly) {
+      co = mk(ci.getFullYear(), ci.getMonth() + 1, dayOnly);
+      if (co <= ci) co = mk(ci.getFullYear(), ci.getMonth() + 2, dayOnly);
+    } else if (nights && nights > 0) {
+      co = addDays(ci, nights);
+    } else {
+      co = addDays(ci, 1);
+      notes.push("没有看到住几晚，先按 1 晚处理。");
+    }
+  } else {
+    notes.push("没有识别到日期，请手动选择。");
+  }
+
+  var name = s
+    .replace(/今年|明年|帮我|麻烦|请问|请|我想要|我想|我要|查询一下|查一下|查查|查询|看一下|看看|搜索|搜一下|搜|预订|订一下|订|入住|离店|退房|住宿|的价格|价格|多少钱|房价|房费|最低价|报价|大概|一下/g, " ")
+    .replace(/[,，。.、;；:：!！?？]/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s的在从到至住]+|[\s的在从到至住]+$/g, "")
+    .trim();
+  if (!name) notes.push("没有识别到酒店名称，请手动填写。");
+
+  return { name: name, ci: ci ? fmt(ci) : "", co: co ? fmt(co) : "", notes: notes };
+}
+
+function nightsBetween(ci, co) {
+  if (!ci || !co) return null;
+  var a = new Date(ci + "T12:00:00"), b = new Date(co + "T12:00:00");
+  return Math.round((b - a) / 86400000);
+}
+function ctripUrl(name, ci, co) {
+  return "https://hotels.ctrip.com/hotels/list?checkin=" + ci + "&checkout=" + co +
+    "&keyword=" + encodeURIComponent(name);
+}
+/*ENDPURE*/
+
+var $ = function (id) { return document.getElementById(id); };
+var q = $("q"), nameEl = $("name"), ciEl = $("ci"), coEl = $("co");
+var nightsEl = $("nights"), statusEl = $("status"), goEl = $("go"), copyEl = $("copy");
+var directEl = $("direct");
+var LKEY = "hotel-helper-lib";
+var RKEY = "hotel-helper-recent";   /* old key, only read once to migrate */
+var HKEY = "hotel-helper-history";
+var HIST_MAX = 200;
+var histExpanded = false;
+
+function norm(s) { return String(s || "").toLowerCase().replace(/[\s()（）]/g, ""); }
+function loadLib() {
+  try {
+    var raw = localStorage.getItem(LKEY);
+    if (raw === null) return [{ name: "新加坡费尔蒙酒店(Fairmont Singapore)", id: "998431" }];
+    return JSON.parse(raw) || [];
+  } catch (e) { return []; }
+}
+function saveLib(l) { try { localStorage.setItem(LKEY, JSON.stringify(l)); } catch (e) {} }
+function stripParen(s) { return s.replace(/[(（][^)）]*[)）]/g, "").trim(); }
+function findHotel(name) {
+  var n = norm(name);
+  if (n.length < 2) return null;
+  var lib = loadLib();
+  for (var i = 0; i < lib.length; i++) {
+    var full = lib[i].name;
+    var en = (full.match(/[(（]([^)）]*)[)）]/) || [])[1] || "";
+    var keys = [norm(full), norm(stripParen(full)), norm(en)];
+    for (var k = 0; k < keys.length; k++) {
+      if (keys[k].length >= 2 && (keys[k].indexOf(n) >= 0 || n.indexOf(keys[k]) >= 0)) return lib[i];
+    }
+  }
+  return null;
+}
+function detailUrl(id, ci, nights) {
+  return "https://m.ctrip.com/webapp/hotels/detail?hotelid=" + id +
+    "&atime=" + ci.replace(/-/g, "") + "&days=" + nights;
+}
+function renderLib() {
+  var lib = loadLib(), box = $("lib");
+  box.textContent = "";
+  lib.forEach(function (h, idx) {
+    var row = document.createElement("div"); row.className = "librow";
+    var b = document.createElement("button"); b.type = "button"; b.className = "libname"; b.textContent = h.name;
+    b.addEventListener("click", function () { nameEl.value = stripParen(h.name); refresh(); });
+    var d = document.createElement("button"); d.type = "button"; d.className = "libdel"; d.textContent = "删除";
+    d.addEventListener("click", function () { var l = loadLib(); l.splice(idx, 1); saveLib(l); renderLib(); refresh(); renderHist(); });
+    row.appendChild(b); row.appendChild(d); box.appendChild(row);
+  });
+}
+
+var EXAMPLES = [
+  "12月20日入住上海外滩茂悦大酒店，住2晚",
+  "2026年12月24日到12月26日 成都群光君悦酒店",
+  "明年1月3号 杭州西溪银泰城亚朵酒店 三晚"
+];
+
+function renderExamples() {
+  var box = $("examples");
+  EXAMPLES.forEach(function (t) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = t;
+    b.addEventListener("click", function () { q.value = t; fromText(); });
+    box.appendChild(b);
+  });
+}
+
+function refresh() {
+  var n = nightsBetween(ciEl.value, coEl.value);
+  var name = nameEl.value.trim();
+  var okDates = n !== null && n > 0;
+  nightsEl.textContent = n === null ? "- 晚" : (n > 0 ? n + " 晚" : "日期有误");
+  if (!name || !okDates) {
+    goEl.setAttribute("aria-disabled", "true");
+    goEl.href = "#";
+  } else {
+    goEl.removeAttribute("aria-disabled");
+    goEl.href = ctripUrl(name, ciEl.value, coEl.value);
+  }
+  var h = name ? findHotel(name) : null;
+  var ms = $("matchStatus");
+  if (h && okDates) {
+    directEl.removeAttribute("aria-disabled");
+    directEl.href = detailUrl(h.id, ciEl.value, n);
+    ms.className = "status ok";
+    ms.textContent = "酒店库匹配：" + h.name + "，可直达该酒店的日期页面。";
+  } else {
+    directEl.setAttribute("aria-disabled", "true");
+    directEl.href = "#";
+    if (name && !h) { ms.className = "status warn"; ms.textContent = "酒店库里还没有这家，可在下方粘贴分享内容，确认后加入。"; }
+    else { ms.className = "status"; ms.textContent = ""; }
+  }
+  return { name: name, ci: ciEl.value, co: coEl.value, ok: !!name && okDates };
+}
+
+function setStatus(notes) {
+  if (notes.length) { statusEl.className = "status warn"; statusEl.textContent = notes.join(" "); }
+  else { statusEl.className = "status ok"; statusEl.textContent = "已识别，请核对后点击搜索。"; }
+}
+
+function fromText() {
+  var text = q.value.trim();
+  if (!text) {
+    nameEl.value = ""; ciEl.value = ""; coEl.value = "";
+    statusEl.className = "status"; statusEl.textContent = "";
+    refresh(); return;
+  }
+  var r = parseText(text, new Date());
+  nameEl.value = r.name; ciEl.value = r.ci; coEl.value = r.co;
+  setStatus(r.notes);
+  refresh();
+}
+
+/* ---------- history ---------- */
+function loadHist() {
+  try {
+    var raw = localStorage.getItem(HKEY);
+    if (raw === null) {
+      var old = JSON.parse(localStorage.getItem(RKEY) || "[]");
+      return old.map(function (x) { return { name: x.name, ci: x.ci, co: x.co, t: 0 }; });
+    }
+    return JSON.parse(raw) || [];
+  } catch (e) { return []; }
+}
+function saveHist(l) { try { localStorage.setItem(HKEY, JSON.stringify(l.slice(0, HIST_MAX))); } catch (e) {} }
+function saveRecent(item) {
+  var list = loadHist();
+  var top = list[0];
+  item.t = Date.now();
+  if (top && top.name === item.name && top.ci === item.ci && top.co === item.co) list[0] = item;
+  else list.unshift(item);
+  saveHist(list);
+  renderHist();
+}
+function renderHist() {
+  var list = loadHist(), box = $("hist");
+  box.textContent = "";
+  $("histCount").textContent = list.length ? "(" + list.length + ")" : "";
+  $("histEmpty").hidden = list.length > 0;
+  $("histClear").hidden = list.length === 0;
+  var more = $("histMore");
+  more.hidden = list.length <= 5;
+  more.textContent = histExpanded ? "收起" : "查看全部 " + list.length + " 条";
+  var shown = histExpanded ? list : list.slice(0, 5);
+  shown.forEach(function (it) {
+    var idx = list.indexOf(it);
+    var n = nightsBetween(it.ci, it.co);
+    var row = document.createElement("div"); row.className = "histrow";
+
+    var b = document.createElement("button"); b.type = "button"; b.className = "histmain";
+    b.appendChild(document.createTextNode(it.name));
+    var meta = document.createElement("span"); meta.className = "histmeta";
+    meta.textContent = it.ci + " → " + it.co + (n > 0 ? " · " + n + " 晚" : "") + (it.t ? " · 查询于 " + fmtTime(it.t) : "");
+    b.appendChild(meta);
+    b.addEventListener("click", function () {
+      nameEl.value = it.name; ciEl.value = it.ci; coEl.value = it.co;
+      q.value = ""; statusEl.className = "status"; statusEl.textContent = ""; refresh();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    row.appendChild(b);
+
+    var h = findHotel(it.name);
+    if (h && n > 0) {
+      var a = document.createElement("a"); a.className = "histgo"; a.textContent = "直达";
+      a.href = detailUrl(h.id, it.ci, n); a.target = "_blank"; a.rel = "noopener";
+      row.appendChild(a);
+    }
+
+    var d = document.createElement("button"); d.type = "button"; d.className = "libdel"; d.textContent = "删除";
+    d.addEventListener("click", function () { var l = loadHist(); l.splice(idx, 1); saveHist(l); renderHist(); });
+    row.appendChild(d);
+    box.appendChild(row);
+  });
+}
+
+var clearArmed = false, clearTimer = null;
+$("histClear").addEventListener("click", function () {
+  var btn = this;
+  if (!clearArmed) {
+    clearArmed = true; btn.textContent = "确认清空？";
+    clearTimer = setTimeout(function () { clearArmed = false; btn.textContent = "清空"; }, 3000);
+    return;
+  }
+  clearTimeout(clearTimer); clearArmed = false; btn.textContent = "清空";
+  saveHist([]); renderHist();
+});
+$("histMore").addEventListener("click", function () { histExpanded = !histExpanded; renderHist(); });
+
+/* ---------- main actions ---------- */
+q.addEventListener("input", fromText);
+[nameEl, ciEl, coEl].forEach(function (el) { el.addEventListener("input", refresh); });
+goEl.addEventListener("click", function (e) {
+  var st = refresh();
+  if (!st.ok) { e.preventDefault(); return; }
+  saveRecent({ name: st.name, ci: st.ci, co: st.co });
+});
+function copySummary(onDone, onFail) {
+  var st = refresh();
+  var text = st.name + "  " + st.ci + " 入住  " + st.co + " 离店";
+  try { navigator.clipboard.writeText(text).then(onDone, onFail); } catch (e) { onFail(); }
+  return st;
+}
+copyEl.addEventListener("click", function () {
+  copySummary(
+    function () { copyEl.textContent = "已复制"; setTimeout(function () { copyEl.textContent = "复制名称和日期"; }, 1500); },
+    function () { nameEl.focus(); nameEl.select(); copyEl.textContent = "请手动复制名称"; setTimeout(function () { copyEl.textContent = "复制名称和日期"; }, 2000); }
+  );
+});
+directEl.addEventListener("click", function (e) {
+  var st = refresh();
+  if (directEl.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
+  saveRecent({ name: st.name, ci: st.ci, co: st.co });
+});
+
+/* ---------- hotel database: recognise, then ask before adding ---------- */
+var pendingId = null;
+function closePending() { $("pending").hidden = true; $("share").value = ""; pendingId = null; }
+
+$("saveShare").addEventListener("click", function () {
+  var t = $("share").value, ls = $("libStatus");
+  $("pending").hidden = true; pendingId = null;
+  var m = t.match(/hotelid=(\d+)/i);
+  if (!m) { ls.className = "status warn"; ls.textContent = "没有找到酒店编号，请粘贴完整的携程分享内容。"; return; }
+  var nm = t.match(/<[^<>]+><([^<>]+)>/);
+  var name = nm ? nm[1].trim() : nameEl.value.trim();
+  pendingId = m[1];
+  $("pname").value = name;
+  var exists = loadLib().some(function (h) { return h.id === m[1]; });
+  $("pmeta").textContent = "酒店编号 " + m[1] + (exists ? "，已在酒店库中，加入会更新名称。" : "。");
+  $("pending").hidden = false;
+  ls.className = "status"; ls.textContent = "";
+});
+$("pyes").addEventListener("click", function () {
+  var name = $("pname").value.trim(), ls = $("libStatus");
+  if (!name) { ls.className = "status warn"; ls.textContent = "请先填写酒店名称。"; return; }
+  var id = pendingId;
+  var lib = loadLib().filter(function (h) { return h.id !== id; });
+  lib.unshift({ name: name, id: id });
+  saveLib(lib);
+  closePending();
+  ls.className = "status ok"; ls.textContent = "已加入酒店库：" + name;
+  renderLib(); refresh(); renderHist();
+});
+$("pno").addEventListener("click", function () {
+  var ls = $("libStatus");
+  closePending();
+  ls.className = "status"; ls.textContent = "没有加入酒店库。";
+});
+
+renderExamples();
+renderHist();
+renderLib();
+</script>
+
+</body>
+</html>
