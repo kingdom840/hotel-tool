@@ -168,6 +168,16 @@
     <button class="btn" id="histMore" type="button" hidden>查看全部</button>
     <p class="hint" id="histEmpty">还没有记录。点“直达”或“网页版搜索”后会自动记下。</p>
   </section>
+  <details class="panel" id="exp">
+    <summary>实验：尝试用携程 App 打开</summary>
+    <p class="hint">用上面当前选好的酒店和日期，依次点下面三个按钮，看哪一个能跳进携程 App。如果弹出“地址无效”之类的提示，说明这种方式不行，点“好”关掉即可。</p>
+    <div class="actions">
+      <button class="btn" type="button" data-t="B">B 只打开 App</button>
+      <button class="btn" type="button" data-t="A">A 在本页直接打开链接</button>
+      <button class="btn" type="button" data-t="C">C 让 App 加载该页面</button>
+    </div>
+    <p class="status" id="expStatus"></p>
+  </details>
 </main>
 
 <script>
@@ -614,6 +624,24 @@ $("pno").addEventListener("click", function () {
   var ls = $("libStatus");
   closePending();
   ls.className = "status"; ls.textContent = "没有加入酒店库。";
+});
+
+/* experiment: which kind of address makes the Ctrip app open? (A, C need a database hotel + dates) */
+var EXP = {
+  A: function (h, ci, n) { return detailUrl(h.id, ci, n); },
+  B: function () { return "ctrip://wireless/"; },
+  C: function (h, ci, n) { return "ctrip://wireless/h5?url=" + encodeURIComponent(detailUrl(h.id, ci, n)); }
+};
+Array.prototype.forEach.call(document.querySelectorAll("#exp button[data-t]"), function (b) {
+  b.addEventListener("click", function () {
+    var key = b.getAttribute("data-t"), ms = $("expStatus");
+    var st = refresh(), h = st.name ? findHotel(st.name) : null, n = nightsBetween(st.ci, st.co);
+    if (key !== "B" && !(h && n > 0)) {
+      ms.className = "status warn"; ms.textContent = "请先在上面选一家酒店库里的酒店，并选好日期。"; return;
+    }
+    ms.className = "status"; ms.textContent = "已尝试 " + key + "。如果几秒后仍停留在本页，说明这种方式没有打开携程 App。";
+    window.location.href = EXP[key](h, st.ci, n);
+  });
 });
 
 initNights();
