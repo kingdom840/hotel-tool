@@ -125,7 +125,7 @@
     <p class="status" id="status"></p>
     <p class="status" id="matchStatus"></p>
     <div class="actions">
-      <a class="btn primary" id="direct" href="#" target="_blank" rel="noopener" aria-disabled="true">直达携程酒店页</a>
+      <a class="btn primary" id="direct" href="#" aria-disabled="true">直达携程酒店页</a>
       <a class="btn" id="go" href="#" target="_blank" rel="noopener" aria-disabled="true">网页版搜索</a>
       <button class="btn" id="copy" type="button">复制名称和日期</button>
     </div>
@@ -170,11 +170,10 @@
   </section>
   <details class="panel" id="exp">
     <summary>实验：尝试用携程 App 打开</summary>
-    <p class="hint">用上面当前选好的酒店和日期，依次点下面三个按钮，看哪一个能跳进携程 App。如果弹出“地址无效”之类的提示，说明这种方式不行，点“好”关掉即可。</p>
+    <p class="hint">用上面当前选好的酒店和日期，点下面的按钮，看能不能跳进携程 App。如果弹出“地址无效”之类的提示，说明这种方式不行，点“好”关掉即可。</p>
     <div class="actions">
-      <button class="btn" type="button" data-t="B">B 只打开 App</button>
-      <button class="btn" type="button" data-t="A">A 在本页直接打开链接</button>
-      <button class="btn" type="button" data-t="C">C 让 App 加载该页面</button>
+      <button class="btn" type="button" data-t="B">只打开 App</button>
+      <button class="btn" type="button" data-t="A">在本页直接打开链接</button>
     </div>
     <p class="status" id="expStatus"></p>
   </details>
@@ -491,7 +490,7 @@ function renderHist() {
     var h = findHotel(it.name);
     if (h && n > 0) {
       var a = document.createElement("a"); a.className = "histgo"; a.textContent = "直达";
-      a.href = detailUrl(h.id, it.ci, n); a.target = "_blank"; a.rel = "noopener";
+      a.href = detailUrl(h.id, it.ci, n);
       row.appendChild(a);
     }
 
@@ -629,8 +628,7 @@ $("pno").addEventListener("click", function () {
 /* experiment: which kind of address makes the Ctrip app open? (A, C need a database hotel + dates) */
 var EXP = {
   A: function (h, ci, n) { return detailUrl(h.id, ci, n); },
-  B: function () { return "ctrip://wireless/"; },
-  C: function (h, ci, n) { return "ctrip://wireless/h5?url=" + encodeURIComponent(detailUrl(h.id, ci, n)); }
+  B: function () { return "ctrip://wireless/"; }
 };
 Array.prototype.forEach.call(document.querySelectorAll("#exp button[data-t]"), function (b) {
   b.addEventListener("click", function () {
