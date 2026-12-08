@@ -67,6 +67,10 @@
   }
 
   input::placeholder { font-size: 14px; color: var(--muted); opacity: .8; }
+  .namelist { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 8px; max-height: 132px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--field); border-radius: 10px; }
+  .namelist:empty { display: none; }
+  .nrow { font: inherit; font-size: 15px; text-align: left; color: var(--fg); background: transparent; border: 0; border-top: 1px solid var(--line); padding: 10px 12px; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
+  .nrow:first-child { border-top: 0; }
   .chips { display: flex; gap: 8px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chips:empty { display: none; }
@@ -158,7 +162,7 @@
       <label for="name">酒店名称</label>
       <input type="text" id="name" list="hotelList" autocomplete="off" placeholder="输入，或选择以前查过的酒店">
       <datalist id="hotelList"></datalist>
-      <div class="chips" id="hotelChips"></div>
+      <div class="namelist" id="hotelChips"></div>
     </div>
     <div class="dates">
       <div><label for="ci">入住</label><div class="dbox"><span class="dtext" id="ciT"></span><input type="date" id="ci"></div></div>
@@ -177,26 +181,6 @@
     <a class="btn" id="yx" href="#" target="_blank" rel="noopener" aria-disabled="true">游虾酒店页（比价）</a>
     <p class="status" id="yxStatus"></p>
     <p class="note">价格以携程登录后的页面为准，请先在 Safari 登录一次携程。</p>
-  </section>
-
-  <details class="card" id="qDetails" open>
-    <summary><span>输入内容</span></summary>
-    <div class="inner">
-      <div>
-        <input type="text" id="q" autocomplete="off" placeholder="例如：上海外滩茂悦大酒店 12月20日 住2晚">
-        <div class="chips" id="examples"></div>
-      </div>
-    </div>
-  </details>
-
-  <section class="card compact">
-    <div class="histhead">
-      <div class="label">历史记录 <span id="histCount"></span></div>
-      <button class="linkbtn" id="histClear" type="button" hidden>清空</button>
-    </div>
-    <div class="hist" id="hist"></div>
-    <button class="linkbtn more" id="histMore" type="button" hidden>查看全部</button>
-    <p class="hint" id="histEmpty">还没有记录。点“直达”或“网页搜索”后会自动记下。</p>
   </section>
 
   <details class="card" id="libDetails">
@@ -222,6 +206,26 @@
       <div id="lib"></div>
     </div>
   </details>
+
+  <details class="card" id="qDetails" open>
+    <summary><span>输入内容</span></summary>
+    <div class="inner">
+      <div>
+        <input type="text" id="q" autocomplete="off" placeholder="例如：上海外滩茂悦大酒店 12月20日 住2晚">
+        <div class="chips" id="examples"></div>
+      </div>
+    </div>
+  </details>
+
+  <section class="card compact">
+    <div class="histhead">
+      <div class="label">历史记录 <span id="histCount"></span></div>
+      <button class="linkbtn" id="histClear" type="button" hidden>清空</button>
+    </div>
+    <div class="hist" id="hist"></div>
+    <button class="linkbtn more" id="histMore" type="button" hidden>查看全部</button>
+    <p class="hint" id="histEmpty">还没有记录。点“直达”或“网页搜索”后会自动记下。</p>
+  </section>
 
   <details class="card" id="exp">
     <summary><span>实验：尝试用携程 App 打开</span></summary>
@@ -404,9 +408,9 @@ function renderNames() {
   var dl = $("hotelList"); dl.textContent = "";
   names.forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
   var box = $("hotelChips"); box.textContent = "";
-  names.slice(0, 8).forEach(function (n) {
+  names.forEach(function (n) {
     var b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.textContent = n;
+    b.type = "button"; b.className = "nrow"; b.textContent = n;
     b.addEventListener("click", function () { nameEl.value = n; refresh(); });
     box.appendChild(b);
   });
