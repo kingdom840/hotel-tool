@@ -108,13 +108,30 @@
   }
   .btn.sm { padding: 0 14px; font-size: 14px; font-weight: 500; background: var(--field); border-color: transparent; }
   .btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); min-height: 52px; font-size: 17px; width: 100%; }
+  .btnrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .btnrow .btn { min-height: 46px; font-size: 15px; width: 100%; padding: 8px 6px; }
+  /* compact layout so the 常用酒店库 box is visible on the first screen */
+  body { padding-block: 8px 24px; }
+  main { gap: 8px; }
+  .sub { display: none; }
+  h1 { font-size: 18px; }
+  .card { gap: 8px; padding: 12px; }
+  label, .label { margin-bottom: 3px; }
+  #name { min-height: 40px; padding: 8px 12px; }
+  .namelist { margin-top: 6px; max-height: 92px; }
+  .nrow { font-size: 14px; min-height: 34px; padding: 6px 12px; }
+  .dbox { min-height: 40px; }
+  .dates select { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
+  .btn.sm { min-height: 36px; }
+  .status { font-size: 12px; line-height: 1.35; }
+  details > summary { padding: 12px 14px; }
   .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 
   .status { font-size: 13px; margin: 0; }
   .status:empty { display: none; }
   .status.ok { color: var(--ok); }
   .status.warn { color: var(--warn); }
-  .hint { font-size: 13px; color: var(--muted); margin: 0; }
+  .hint { display: none !important; font-size: 13px; color: var(--muted); margin: 0; }
   .note { font-size: 12px; color: var(--muted); margin: 0; text-align: center; }
 
   .histhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -171,16 +188,16 @@
     </div>
     <div class="row">
       <div class="tools">
-        <a class="btn sm" id="go" href="#" target="_blank" rel="noopener" aria-disabled="true">网页搜索</a>
         <button class="btn sm" id="copy" type="button">复制信息</button>
       </div>
     </div>
     <p class="status" id="status"></p>
     <p class="status" id="matchStatus"></p>
-    <a class="btn primary" id="direct" href="#" target="_blank" rel="noopener" aria-disabled="true">直达携程酒店页</a>
-    <a class="btn" id="yx" href="#" target="_blank" rel="noopener" aria-disabled="true">游虾酒店页（比价）</a>
+    <div class="btnrow">
+      <a class="btn primary" id="direct" href="#" target="_blank" rel="noopener" aria-disabled="true">直达携程</a>
+      <a class="btn" id="yx" href="#" target="_blank" rel="noopener" aria-disabled="true">游虾比价</a>
+    </div>
     <p class="status" id="yxStatus"></p>
-    <p class="note">价格以携程登录后的页面为准，请先在 Safari 登录一次携程。</p>
   </section>
 
   <details class="card" id="libDetails">
@@ -332,7 +349,7 @@ function ctripUrl(name, ci, co) {
 
 var $ = function (id) { return document.getElementById(id); };
 var q = $("q"), nameEl = $("name"), ciEl = $("ci"), coEl = $("co");
-var nightsEl = $("nightsSel"), statusEl = $("status"), goEl = $("go"), copyEl = $("copy");
+var nightsEl = $("nightsSel"), statusEl = $("status"), copyEl = $("copy");
 var directEl = $("direct");
 var lastNights = 1, lastCi = "";
 var LKEY = "hotel-helper-lib";
@@ -471,49 +488,42 @@ function refresh() {
   showNights(n);
   if (n !== null && n <= 0) { statusEl.className = "status warn"; statusEl.textContent = "离店日期要晚于入住日期。"; }
   else if (statusEl.textContent === "离店日期要晚于入住日期。") { statusEl.className = "status"; statusEl.textContent = ""; }
-  if (!name || !okDates) {
-    goEl.setAttribute("aria-disabled", "true");
-    goEl.href = "#";
-  } else {
-    goEl.removeAttribute("aria-disabled");
-    goEl.href = ctripUrl(name, ciEl.value, coEl.value);
-  }
   var h = name ? findHotel(name) : null;
   var hc = h && h.id ? h : null;
   var ms = $("matchStatus");
   var yb = $("yx"), ys = $("yxStatus");
   if (h && h.yx && okDates) {
-    yb.dataset.mode = "go"; yb.textContent = "游虾酒店页（比价）";
+    yb.dataset.mode = "go"; yb.textContent = "游虾比价";
     yb.removeAttribute("aria-disabled"); yb.href = yxUrl(h, ciEl.value, coEl.value, n);
     ys.className = "status"; ys.textContent = "";
   } else if (name) {
-    yb.dataset.mode = "search"; yb.textContent = "去游虾搜索（带入酒店和日期）";
+    yb.dataset.mode = "search"; yb.textContent = "游虾搜索";
     yb.removeAttribute("aria-disabled");
     yb.href = okDates ? "https://agent-web.youxiatrip.com/hotel/detail?keywords=" + encodeURIComponent(stripParen(name)) + "&startDate=" + ciEl.value + "&endDate=" + coEl.value + "&night=" + n + "&adultNum=2&scope=hotel" : "https://agent-web.youxiatrip.com/HomePage";
     ys.className = "status";
-    ys.textContent = "游虾还没有这家酒店的编号。点按钮会把酒店名和日期带到游虾，页面可能提示错误，属正常：请点顶部酒店名，选中这家酒店，再复制网址，粘贴到下方“常用酒店库”，下次就能直达。";
+    ys.textContent = "";
   } else {
-    yb.dataset.mode = "go"; yb.textContent = "游虾酒店页（比价）";
+    yb.dataset.mode = "go"; yb.textContent = "游虾比价";
     yb.setAttribute("aria-disabled", "true"); yb.href = "#";
     ys.className = "status"; ys.textContent = "";
   }
   if (hc && okDates) {
     directEl.dataset.mode = "go";
-    directEl.textContent = "直达携程酒店页";
+    directEl.textContent = "直达携程";
     directEl.removeAttribute("aria-disabled");
     directEl.href = detailUrl(h.id, ciEl.value, n);
     ms.className = "status ok";
     ms.textContent = "已匹配：" + stripParen(h.name) + "（编号 " + h.id + "）";
   } else if (name && !hc) {
     directEl.dataset.mode = "search";
-    directEl.textContent = "搜索这家酒店（找携程页面）";
+    directEl.textContent = "搜索携程酒店";
     if (okDates) { directEl.removeAttribute("aria-disabled"); directEl.href = "https://www.baidu.com/s?wd=" + encodeURIComponent("携程 " + name + " 酒店"); }
     else { directEl.setAttribute("aria-disabled", "true"); directEl.href = "#"; }
     ms.className = "status warn";
-    ms.textContent = "「" + name + "」还不在酒店库里，先搜索。点结果里的携程页面，打开酒店后复制地址栏里的网址，粘贴到下方“常用酒店库”即可加入。";
+    ms.textContent = "";
   } else {
     directEl.dataset.mode = "go";
-    directEl.textContent = "直达携程酒店页";
+    directEl.textContent = "直达携程";
     directEl.setAttribute("aria-disabled", "true");
     directEl.href = "#";
     if (hc) { ms.className = "status warn"; ms.textContent = "已匹配：" + stripParen(h.name) + "。请检查入住和离店日期。" }
@@ -662,11 +672,6 @@ function initNights() {
   coEl.addEventListener(ev, refresh);
 });
 nightsEl.addEventListener("change", onNights);
-goEl.addEventListener("click", function (e) {
-  var st = refresh();
-  if (!st.ok) { e.preventDefault(); return; }
-  saveRecent({ name: st.name, ci: st.ci, co: st.co });
-});
 function copySummary(onDone, onFail) {
   var st = refresh();
   var text = st.name + "  " + st.ci + " 入住  " + st.co + " 离店";
