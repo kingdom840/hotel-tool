@@ -67,10 +67,9 @@
   }
 
   input::placeholder { font-size: 14px; color: var(--muted); opacity: .8; }
-  .namelist { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: 8px; max-height: 132px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--field); border-radius: 10px; }
+  .namelist { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; max-height: 76px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; align-content: flex-start; }
   .namelist:empty { display: none; }
-  .nrow { font: inherit; font-size: 15px; text-align: left; color: var(--fg); background: transparent; border: 0; border-top: 1px solid var(--line); padding: 10px 12px; min-height: 44px; cursor: pointer; overflow-wrap: anywhere; }
-  .nrow:first-child { border-top: 0; }
+  .nrow { font: inherit; font-size: 12px; line-height: 1.2; color: var(--fg); background: var(--field); border: 0; border-radius: 999px; padding: 7px 10px; cursor: pointer; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   .chips { display: flex; gap: 8px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; scrollbar-width: none; }
   .chips::-webkit-scrollbar { display: none; }
   .chips:empty { display: none; }
@@ -90,9 +89,25 @@
   .dwd { font-size: 11px; color: var(--muted); }
   .dtext.ph { color: var(--muted); }
   .dbox::after { content: ""; flex: none; width: 15px; height: 15px; opacity: .7; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23667085' stroke-width='1.5'%3E%3Crect x='2' y='3' width='12' height='11' rx='2'/%3E%3Cpath d='M2 6.5h12M5 1.5v3M11 1.5v3'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
-  .dbox input[type="date"] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; background: transparent; font-size: 16px; -webkit-appearance: none; appearance: none; }
+  .dbox input[type="date"] { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; background: transparent; font-size: 16px; -webkit-appearance: none; appearance: none; }
   .dbox input[type="date"]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
   .dates select { padding: 10px 0 10px 6px; }
+  .calwrap { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
+  .calback { position: absolute; inset: 0; background: rgba(0, 0, 0, .42); }
+  .calsheet { position: relative; width: 100%; max-width: 560px; background: var(--card); color: var(--fg); border-radius: 18px 18px 0 0; display: grid; gap: 8px;
+    padding: 12px max(14px, env(safe-area-inset-left, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-right, 0px)); }
+  .calhead { display: flex; align-items: center; justify-content: space-between; }
+  .caltitle { font-weight: 700; font-size: 17px; }
+  .calnav { font: inherit; font-size: 24px; line-height: 1; width: 44px; height: 40px; border: 0; border-radius: 10px; background: var(--field); color: var(--fg); cursor: pointer; }
+  .calhint { text-align: center; font-size: 13px; color: var(--accent); font-weight: 600; min-height: 18px; }
+  .calwd, .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .calwd span { text-align: center; font-size: 12px; color: var(--muted); padding: 2px 0; }
+  .calgrid button { font: inherit; font-size: 16px; height: 42px; border: 0; border-radius: 10px; background: transparent; color: var(--fg); cursor: pointer; padding: 0; }
+  .calgrid button.dis { opacity: .3; pointer-events: none; }
+  .calgrid button.rng { background: var(--field); border-radius: 0; }
+  .calgrid button.sel { background: var(--accent); color: var(--accent-fg); font-weight: 700; border-radius: 10px; }
+  .calgrid button.today:not(.sel) { box-shadow: inset 0 0 0 1.5px var(--line); }
+  .calgrid span { height: 42px; }
   .tools { flex: 1; }
   .tools .btn { flex: 1; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -118,8 +133,6 @@
   .card { gap: 8px; padding: 12px; }
   label, .label { margin-bottom: 3px; }
   #name { min-height: 40px; padding: 8px 12px; }
-  .namelist { margin-top: 6px; max-height: 92px; }
-  .nrow { font-size: 14px; min-height: 34px; padding: 6px 12px; }
   .dbox { min-height: 40px; }
   .dates select { min-height: 40px; padding-top: 8px; padding-bottom: 8px; }
   .btn.sm { min-height: 36px; }
@@ -177,19 +190,13 @@
   <section class="card" aria-live="polite">
     <div>
       <label for="name">酒店名称</label>
-      <input type="text" id="name" list="hotelList" autocomplete="off" placeholder="输入，或选择以前查过的酒店">
-      <datalist id="hotelList"></datalist>
+      <input type="text" id="name" autocomplete="off" placeholder="输入，或选择以前查过的酒店">
       <div class="namelist" id="hotelChips"></div>
     </div>
     <div class="dates">
-      <div><label for="ci">入住</label><div class="dbox"><span class="dtext" id="ciT"></span><input type="date" id="ci"></div></div>
-      <div><label for="co">离店</label><div class="dbox"><span class="dtext" id="coT"></span><input type="date" id="co"></div></div>
+      <div><label for="ci">入住</label><div class="dbox" role="button" tabindex="0" aria-label="选择入住和离店日期"><span class="dtext" id="ciT"></span><input type="date" id="ci"></div></div>
+      <div><label for="co">离店</label><div class="dbox" role="button" tabindex="0" aria-label="选择入住和离店日期"><span class="dtext" id="coT"></span><input type="date" id="co"></div></div>
       <div><label for="nightsSel">晚数</label><select id="nightsSel"></select></div>
-    </div>
-    <div class="row">
-      <div class="tools">
-        <button class="btn sm" id="copy" type="button">复制信息</button>
-      </div>
     </div>
     <p class="status" id="status"></p>
     <p class="status" id="matchStatus"></p>
@@ -224,15 +231,6 @@
     </div>
   </details>
 
-  <details class="card" id="qDetails" open>
-    <summary><span>输入内容</span></summary>
-    <div class="inner">
-      <div>
-        <input type="text" id="q" autocomplete="off" placeholder="例如：上海外滩茂悦大酒店 12月20日 住2晚">
-        <div class="chips" id="examples"></div>
-      </div>
-    </div>
-  </details>
 
   <section class="card compact">
     <div class="histhead">
@@ -256,6 +254,21 @@
     </div>
   </details>
 </main>
+
+<div class="calwrap" id="cal" hidden>
+  <div class="calback" id="calBack"></div>
+  <div class="calsheet" role="dialog" aria-label="选择日期">
+    <div class="calhead">
+      <button class="calnav" id="calPrev" type="button" aria-label="上个月">‹</button>
+      <div class="caltitle" id="calTitle"></div>
+      <button class="calnav" id="calNext" type="button" aria-label="下个月">›</button>
+    </div>
+    <div class="calhint" id="calHint"></div>
+    <div class="calwd"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+    <div class="calgrid" id="calGrid"></div>
+    <button class="btn" id="calCancel" type="button">取消</button>
+  </div>
+</div>
 
 <script>
 /*PURE*/
@@ -348,8 +361,8 @@ function ctripUrl(name, ci, co) {
 /*ENDPURE*/
 
 var $ = function (id) { return document.getElementById(id); };
-var q = $("q"), nameEl = $("name"), ciEl = $("ci"), coEl = $("co");
-var nightsEl = $("nightsSel"), statusEl = $("status"), copyEl = $("copy");
+var nameEl = $("name"), ciEl = $("ci"), coEl = $("co");
+var nightsEl = $("nightsSel"), statusEl = $("status");
 var directEl = $("direct");
 var lastNights = 1, lastCi = "";
 var LKEY = "hotel-helper-lib";
@@ -408,56 +421,40 @@ function renderLib() {
     row.appendChild(b); row.appendChild(d); box.appendChild(row);
   });
   $("libCount").textContent = lib.length ? "(" + lib.length + ")" : "";
-  renderNames();
+  renderNames(true);
 }
 
-/* hotel names offered while typing: database first, then history */
-function renderNames() {
-  var names = [], seen = {};
-  function add(n) {
-    var s = stripParen(String(n || "")).trim();
+/* hotel names offered while typing: saved hotels first, then history; filtered by what has been typed */
+var namesKey = null;
+function renderNames(force) {
+  var typed = norm(nameEl.value), names = [], seen = {};
+  /* keep the buttons in place while the text is unchanged (a rebuild on blur would swallow a tap) */
+  if (!force && namesKey === typed) return;
+  namesKey = typed;
+  function add(label, keys) {
+    var s = stripParen(String(label || "")).trim();
     var k = norm(s);
     if (!s || seen[k]) return;
-    seen[k] = true; names.push(s);
+    seen[k] = true; names.push({ label: s, keys: [k].concat(keys || []).map(norm) });
   }
-  loadLib().forEach(function (h) { add(h.name); });
+  loadLib().forEach(function (h) { add(h.name, [h.name, h.yxName || ""]); });
   loadHist().forEach(function (x) { add(x.name); });
-  var dl = $("hotelList"); dl.textContent = "";
-  names.forEach(function (n) { var o = document.createElement("option"); o.value = n; dl.appendChild(o); });
   var box = $("hotelChips"); box.textContent = "";
-  names.forEach(function (n) {
-    var b = document.createElement("button");
-    b.type = "button"; b.className = "nrow"; b.textContent = n;
-    b.addEventListener("click", function () { nameEl.value = n; refresh(); });
-    box.appendChild(b);
-  });
-}
-
-/* Under "输入内容": the latest past queries, instead of fixed examples */
-function renderRecentChips() {
-  var box = $("examples");
-  box.textContent = "";
-  var list = loadHist().filter(function (x) { return x.name && x.ci && x.co; }).slice(0, 5);
-  if (!list.length) {
-    q.placeholder = "例如：上海外滩茂悦大酒店 12月20日 住2晚";
-    var p = document.createElement("p");
-    p.className = "hint"; p.textContent = "查询过的酒店会显示在这里，点一下即可重新填入。";
-    box.appendChild(p);
-    return;
+  var list = names;
+  if (typed) {
+    if (names.some(function (n) { return n.keys[0] === typed; })) list = [];   /* already chosen */
+    else {
+      list = names.filter(function (n) { return n.keys.some(function (k) { return k && k.indexOf(typed) >= 0; }); });
+      list.sort(function (a, b) {
+        var pa = a.keys[0].indexOf(typed) === 0 ? 0 : 1, pb = b.keys[0].indexOf(typed) === 0 ? 0 : 1;
+        return pa - pb;
+      });
+    }
   }
-  var first = list[0], fn = nightsBetween(first.ci, first.co);
-  q.placeholder = "例如：" + first.name + " " + (+first.ci.slice(5, 7)) + "月" + (+first.ci.slice(8, 10)) + "日" +
-    (fn > 0 ? " 住" + fn + "晚" : "");
-  list.forEach(function (it) {
+  list.forEach(function (n) {
     var b = document.createElement("button");
-    b.type = "button"; b.className = "chip";
-    b.textContent = it.name + "  " + it.ci.slice(5) + " → " + it.co.slice(5);
-    b.addEventListener("click", function () {
-      q.value = it.name + " " + it.ci + " 入住 " + it.co + " 离店";
-      nameEl.value = it.name; ciEl.value = it.ci; coEl.value = it.co;
-      statusEl.className = "status ok"; statusEl.textContent = "已填入历史记录，请核对日期。";
-      refresh();
-    });
+    b.type = "button"; b.className = "nrow"; b.textContent = n.label;
+    b.addEventListener("click", function () { nameEl.value = n.label; refresh(); });
     box.appendChild(b);
   });
 }
@@ -482,6 +479,7 @@ function updDates() {
 }
 function refresh() {
   updDates();
+  renderNames();
   var n = nightsBetween(ciEl.value, coEl.value);
   var name = nameEl.value.trim();
   var okDates = n !== null && n > 0;
@@ -496,7 +494,7 @@ function refresh() {
     yb.dataset.mode = "go"; yb.textContent = "游虾比价";
     yb.removeAttribute("aria-disabled"); yb.href = yxUrl(h, ciEl.value, coEl.value, n);
     ys.className = "status"; ys.textContent = "";
-  } else if (name) {
+  } else if (name && !(h && h.yx)) {
     yb.dataset.mode = "search"; yb.textContent = "游虾搜索";
     yb.removeAttribute("aria-disabled");
     yb.href = okDates ? "https://agent-web.youxiatrip.com/hotel/detail?keywords=" + encodeURIComponent(stripParen(name)) + "&startDate=" + ciEl.value + "&endDate=" + coEl.value + "&night=" + n + "&adultNum=2&scope=hotel" : "https://agent-web.youxiatrip.com/HomePage";
@@ -529,27 +527,16 @@ function refresh() {
     if (hc) { ms.className = "status warn"; ms.textContent = "已匹配：" + stripParen(h.name) + "。请检查入住和离店日期。" }
     else { ms.className = "status"; ms.textContent = ""; }
   }
+  if (name) {
+    var cOk = !!hc, yOk = !!(h && h.yx);
+    ms.className = "status " + (cOk && yOk ? "ok" : "warn");
+    ms.textContent = (h ? stripParen(h.name) + "：" : "未保存：") +
+      "携程 " + (cOk ? "✓ " + h.id : "✗ 未保存") + "　游虾 " + (yOk ? "✓ " + h.yx : "✗ 未保存");
+  } else { ms.className = "status"; ms.textContent = ""; }
+  ys.className = "status"; ys.textContent = "";
   lastCi = ciEl.value;
   if (okDates) lastNights = n;
   return { name: name, ci: ciEl.value, co: coEl.value, ok: !!name && okDates };
-}
-
-function setStatus(notes) {
-  if (notes.length) { statusEl.className = "status warn"; statusEl.textContent = notes.join(" "); }
-  else { statusEl.className = "status ok"; statusEl.textContent = "已识别，请核对后点击搜索。"; }
-}
-
-function fromText() {
-  var text = q.value.trim();
-  if (!text) {
-    nameEl.value = ""; ciEl.value = ""; coEl.value = "";
-    statusEl.className = "status"; statusEl.textContent = "";
-    refresh(); return;
-  }
-  var r = parseText(text, new Date());
-  nameEl.value = r.name; ciEl.value = r.ci; coEl.value = r.co;
-  setStatus(r.notes);
-  refresh();
 }
 
 /* ---------- history ---------- */
@@ -594,7 +581,7 @@ function renderHist() {
     b.appendChild(meta);
     b.addEventListener("click", function () {
       nameEl.value = it.name; ciEl.value = it.ci; coEl.value = it.co;
-      q.value = ""; statusEl.className = "status"; statusEl.textContent = ""; refresh();
+      statusEl.className = "status"; statusEl.textContent = ""; refresh();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
     row.appendChild(b);
@@ -611,8 +598,7 @@ function renderHist() {
     row.appendChild(d);
     box.appendChild(row);
   });
-  renderNames();
-  renderRecentChips();
+  renderNames(true);
 }
 
 var clearArmed = false, clearTimer = null;
@@ -629,7 +615,6 @@ $("histClear").addEventListener("click", function () {
 $("histMore").addEventListener("click", function () { histExpanded = !histExpanded; renderHist(); });
 
 /* ---------- main actions ---------- */
-q.addEventListener("input", fromText);
 /* Dates: choosing a check-in sets check-out to check-in + current nights (1 by default).
    Check-out and nights can still be changed by hand, and each keeps the other in step. */
 function onCi() {
@@ -672,18 +657,6 @@ function initNights() {
   coEl.addEventListener(ev, refresh);
 });
 nightsEl.addEventListener("change", onNights);
-function copySummary(onDone, onFail) {
-  var st = refresh();
-  var text = st.name + "  " + st.ci + " 入住  " + st.co + " 离店";
-  try { navigator.clipboard.writeText(text).then(onDone, onFail); } catch (e) { onFail(); }
-  return st;
-}
-copyEl.addEventListener("click", function () {
-  copySummary(
-    function () { copyEl.textContent = "已复制"; setTimeout(function () { copyEl.textContent = "复制信息"; }, 1500); },
-    function () { nameEl.focus(); nameEl.select(); copyEl.textContent = "请手动复制名称"; setTimeout(function () { copyEl.textContent = "复制信息"; }, 2000); }
-  );
-});
 directEl.addEventListener("click", function (e) {
   var st = refresh();
   if (directEl.getAttribute("aria-disabled") === "true") { e.preventDefault(); return; }
@@ -798,12 +771,58 @@ Array.prototype.forEach.call(document.querySelectorAll("#exp button[data-t]"), f
   });
 });
 
-try {
-  if (localStorage.getItem("hotel-helper-qhide") === "1") $("qDetails").open = false;
-  $("qDetails").addEventListener("toggle", function () {
-    try { localStorage.setItem("hotel-helper-qhide", this.open ? "0" : "1"); } catch (e) {}
-  });
-} catch (e) {}
+/* ---------- range calendar: 1st tap = check-in, 2nd tap = check-out, then it closes ---------- */
+var cal = { step: 1, y: 0, m: 0 };
+function calOpen() {
+  cal.step = 1;
+  var base = ciEl.value ? new Date(ciEl.value + "T12:00:00") : new Date();
+  cal.y = base.getFullYear(); cal.m = base.getMonth();
+  $("cal").hidden = false;
+  calRender();
+}
+function calClose() { $("cal").hidden = true; }
+function calRender() {
+  $("calTitle").textContent = cal.y + "年" + (cal.m + 1) + "月";
+  var ci = ciEl.value, co = coEl.value, today = fmt(new Date());
+  $("calHint").textContent = cal.step === 1 ? "请选择入住日期" : "请选择离店日期" + (ci ? "（入住 " + ci.slice(5).replace("-", "/") + "）" : "");
+  var grid = $("calGrid"); grid.textContent = "";
+  var first = new Date(cal.y, cal.m, 1).getDay(), days = new Date(cal.y, cal.m + 1, 0).getDate();
+  for (var i = 0; i < first; i++) grid.appendChild(document.createElement("span"));
+  for (var d = 1; d <= days; d++) {
+    (function (d) {
+      var v = cal.y + "-" + pad(cal.m + 1) + "-" + pad(d);
+      var b = document.createElement("button"); b.type = "button"; b.textContent = String(d);
+      var cls = [];
+      if (v < today) cls.push("dis");
+      if (v === today) cls.push("today");
+      if (v === ci || (cal.step === 1 && v === co)) cls.push("sel");
+      else if (cal.step === 1 && ci && co && v > ci && v < co) cls.push("rng");
+      b.className = cls.join(" ");
+      b.addEventListener("click", function () { calPick(v); });
+      grid.appendChild(b);
+    })(d);
+  }
+}
+function calPick(v) {
+  var def = fmt(addDays(new Date(v + "T12:00:00"), lastNights > 0 ? lastNights : 1));
+  if (cal.step === 1 || v <= ciEl.value) {
+    ciEl.value = v; coEl.value = def; cal.step = 2;
+    refresh(); calRender();
+  } else {
+    coEl.value = v;
+    refresh(); calClose();
+  }
+}
+$("calPrev").addEventListener("click", function () { cal.m--; if (cal.m < 0) { cal.m = 11; cal.y--; } calRender(); });
+$("calNext").addEventListener("click", function () { cal.m++; if (cal.m > 11) { cal.m = 0; cal.y++; } calRender(); });
+$("calBack").addEventListener("click", calClose);
+$("calCancel").addEventListener("click", calClose);
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") calClose(); });
+Array.prototype.forEach.call(document.querySelectorAll(".dbox"), function (b) {
+  b.addEventListener("click", calOpen);
+  b.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); calOpen(); } });
+});
+
 initNights();
 renderHist();
 renderLib();
